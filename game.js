@@ -84,24 +84,37 @@ const BIOMES={
 };
 const SHOP={
   body:[['b7','My Rally Car',0],['b11','Boxy Touring Coupe',120],['b8','Group B Compact',150],['b15','Midship Group B',200],['b9','Flat Mid-Engine Coupe',200],['b12','90s AWD Sedan',250],['b14','Wedge Mid-Engine',300],['b10','Modern Rally',300],['b13','Rally1 Crossover',350],['b16','AWD Rally Saloon',400],['b17','Modern Hatch WRC',450],['b18','Hill-Climb Special',500]],
-  rim:[['r0','White',0],['r1','Black',40],['r4','Orange',70],['r3','Bronze',90],['r2','Gold',150],['rP','Platinum',-1],['rD','Diamond',-1]],
-  paint:[['po','Model Original','#c9ced2',0],['p0','Rally White','#f1efe8',0],['p1','Signal Red','#d8352c',0],['p2','Petrol Blue','#2f6fd0',80],['p7','Orange','#f26b1d',120],['p4','Forest Green','#2f8a4c',120],['p5','Violet','#7a4fd0',160],['p6','Matte Black','#2a2d30',200],['p8','Silver','#c3cbd1',260],['p9','Gold','#e0b13e',1500],['pP','Platinum','#d3eef1',-1],['pD','Diamond','#b9a3ff',-1]],
+  rim:[['r0','White',0],['r1','Black',40],['r4','Orange',70],['r3','Bronze',90],['r2','Gold',-1],['rP','Platinum',-1],['rD','Diamond',-1]],
+  paint:[['po','Model Original','#c9ced2',0],['p0','Rally White','#f1efe8',0],['p1','Signal Red','#d8352c',0],['p2','Petrol Blue','#2f6fd0',80],['p7','Orange','#f26b1d',120],['p4','Forest Green','#2f8a4c',120],['p5','Violet','#7a4fd0',160],['p6','Matte Black','#2a2d30',200],['p8','Silver','#c3cbd1',260],['p9','Gold','#e0b13e',-1],['pP','Platinum','#d3eef1',-1],['pD','Diamond','#b9a3ff',-1]],
   liv:[['lv0','Stock stripes',0],['lv1','Clean',0],['lv2','Red & White',80],['lv3','Blue & Orange',80],['lv4','Black & Yellow',120],['lv5','Green & Lime',120],['lv6','Purple & Pink',160]],
   wing:[['w0','Stock',0],['w1','None',0]],
   decal:[['n0','None',0],['n1','Number 7',40],['n2','Number 23',40],['n3','Number 88',60]],
   lights:[['h0','Stock',0],['h1','Yellow Tint',50],['h2','Light Pod',120],['h3','Roof Bar',150]],
-  dust:[['d0','Natural',0],['d1','Orange Smoke',120],['d2','Blue Smoke',120],['d4','Black Smoke',150],['d5','Red Smoke',150],['d6','White Smoke',150],['d7','Purple Smoke',180],['d8','Green Smoke',180],['d9','Gold Smoke',400],['d3','Rainbow',320],['dP','Platinum Sparkle',-1],['dD','Diamond Sparkle',-1]]
+  dust:[['d0','Natural',0],['d1','Orange Smoke',120],['d2','Blue Smoke',120],['d4','Black Smoke',150],['d5','Red Smoke',150],['d6','White Smoke',150],['d7','Purple Smoke',180],['d8','Green Smoke',180],['d9','Gold Smoke',-1],['d3','Rainbow',320],['dP','Platinum Sparkle',-1],['dD','Diamond Sparkle',-1]]
 };
 const CAT_NAMES={body:'Car',rim:'Wheels',paint:'Paint',liv:'Livery',wing:'Rear wing',decal:'Decals',lights:'Lights',dust:'Dust color'};
 function paintHex(id){if(id==='po')return '#f1efe8';const p=SHOP.paint.find(x=>x[0]===id);return p?p[2]:'#f1efe8'}
 function myStyle(){return {paintId:S.eq.paint,body:S.eq.body,rim:S.eq.rim,paint:paintHex(S.eq.paint),liv:S.eq.liv,wing:S.eq.wing,decal:S.eq.decal,lights:S.eq.lights}}
 const TIER=['Finished','Bronze','Silver','Gold','Platinum','Diamond'];
 /* Reward sets: paint, wheels and smoke for Platinum (or better) on every story stage, and for Diamond on every stage. */
-const REWARD={pP:4,rP:4,dP:4,pD:5,rD:5,dD:5};
+const REWARD={p9:3,r2:3,d9:3,pP:4,rP:4,dP:4,pD:5,rD:5,dD:5};
 function stageTier(i){const s=S.story['s'+i];if(!s||s.best==null)return -1;const m=FIXED_MEDALS['s'+i];return Math.max(s.tier||0,m?tierOf(s.best,m):0)}
 function rewardMissing(t){const out=[];for(let i=0;i<STORY.length;i++)if(stageTier(i)<t)out.push('SS'+(i+1));return out}
 function rewardCount(t){return STORY.length-rewardMissing(t).length}
-function checkRewards(){const got=[];for(const t of [4,5]){if(rewardCount(t)>=STORY.length){const ids=Object.keys(REWARD).filter(k=>REWARD[k]===t&&!S.owned[k]);if(ids.length){for(const k of ids)S.owned[k]=1;got.push(t)}}}if(got.length)save();return got}
+const UNLQ=[];
+function showUnlock(t){UNLQ.push(t);if(UNLQ.length===1)openUnlock()}
+function openUnlock(){const t=UNLQ[0];if(t==null)return;const C={3:['#e3ad25','#fff1b8','#a8770e'],4:['#46b9c2','#e4f6f8','#1f7f87'],5:['#9b6cf2','#efe7ff','#5b2fc0']}[t],nm=TIER[t];
+  const paint=SHOP.paint.find(x=>REWARD[x[0]]===t),rim=Object.keys(REWARD).find(k=>REWARD[k]===t&&k[0]==='r'),dust=SHOP.dust.find(x=>REWARD[x[0]]===t);
+  const el=document.createElement('div');el.className='unlock';el.style.setProperty('--uc',C[0]);el.style.setProperty('--ul',C[1]);el.style.setProperty('--ud',C[2]);
+  let conf='';for(let i=0;i<46;i++)conf+=`<i class="ucf" style="left:${(Math.random()*100).toFixed(1)}%;animation-delay:${(Math.random()*1.6).toFixed(2)}s;animation-duration:${(2.2+Math.random()*1.8).toFixed(2)}s;background:${['var(--uc)','var(--ul)','#fff','var(--ud)'][i%4]};width:${6+Math.random()*7|0}px;height:${10+Math.random()*10|0}px"></i>`;
+  el.innerHTML=`<div class="ul-rays"></div>${conf}<div class="ul-card"><div class="ul-badge"><span>${nm[0]}</span></div><div class="ul-k">All ${STORY.length} stages on ${nm}</div><div class="ul-t">${nm.toUpperCase()} SET</div><div class="ul-s">unlocked</div>
+    <div class="ul-items"><div style="animation-delay:.55s"><i class="ul-paint" style="background:radial-gradient(circle at 32% 28%,#fff 0 10%,${paint?paint[2]:C[0]} 38%,var(--ud) 100%)"></i><span>${esc(paint?paint[1]:nm)} paint</span></div>
+    <div style="animation-delay:.7s"><i class="ul-rim" style="--rc:${RIMS[rim]||C[0]}"></i><span>${nm} wheels</span></div>
+    <div style="animation-delay:.85s"><i class="ul-smoke"><b></b><b></b><b></b></i><span>${esc(dust?dust[1]:nm+' smoke')}</span></div></div>
+    <div class="row ul-btns"><button class="btn pri" data-ul="g">Open Garage</button><button class="btn" data-ul="x">Close</button></div></div>`;
+  document.body.appendChild(el);try{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.16),i*130))}catch(e){}
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-ul]');if(!b)return;el.classList.add('out');setTimeout(()=>{el.remove();UNLQ.shift();if(b.dataset.ul==='g'&&!(R&&R.state==='run')){UNLQ.length=0;G.tab='paint';show('garage')}else openUnlock()},260)})}
+function checkRewards(){const got=[];for(const t of [3,4,5]){if(rewardCount(t)>=STORY.length){const ids=Object.keys(REWARD).filter(k=>REWARD[k]===t&&!S.owned[k]);if(ids.length){for(const k of ids)S.owned[k]=1;got.push(t)}}}if(got.length)save();return got}
 const TIERC=['#6b7378','#c07b3f','#aeb5ba','#e3ad25','#46b9c2','#9b6cf2'];
 const STORY_REWARD=[10,30,65,125,215,330];
 const DAILY_REWARD=[25,60,110,180,260,380];
@@ -1190,7 +1203,7 @@ function finishRace(){
     try{saveGhosts(R.def.id,G)}catch(e){}}
   if(R.kind==='story'){const s=S.story[R.def.id]||{};const prevT=s.best!=null?(s.tier||0):-1;
     if(s.best==null||t<s.best)s.best=t;if(tier>prevT){res.coins=STORY_REWARD[tier]-(prevT>=0?STORY_REWARD[prevT]:0);s.tier=tier}S.story[R.def.id]=s;
-    const ul=checkRewards();if(ul.length)setTimeout(()=>{for(const t of ul)toast(`${TIER[t]} set unlocked! ${TIER[t]} paint, wheels and smoke are waiting in the Garage.`)},900)}
+    const ul=checkRewards();if(ul.length)setTimeout(()=>{for(const t of ul)showUnlock(t)},1100)}
   if(R.kind==='daily'){const di=dailyInfo();let d=S.daily;if(!d||d.date!==di.ds)d={date:di.ds,best:null,tier:-1};
     if(d.best==null||t<d.best)d.best=t;if(tier>d.tier){res.coins=DAILY_REWARD[tier]-(d.tier>=0?DAILY_REWARD[d.tier]:0);d.tier=tier}S.daily=d}
   if(res.coins>0)S.coins+=res.coins;save();
@@ -1692,7 +1705,7 @@ const SCREENS={
   garage(){
     const cur=garageCarId(),L=SHOP.body,si=Math.max(0,L.findIndex(x=>x[0]===cur));
     const chips=cat=>SHOP[cat].map(it=>{const id=it[0],nm=it[1],price=cat==='paint'?it[3]:it[2];const own=!!S.owned[id];const eq=S.eq[cat]===id;const rw=REWARD[id];const can=own||(!rw&&S.coins>=price);const pv=PV&&PV.cat===cat&&PV.id===id;
-      return `<button class="chip ${eq?'eq':''} ${pv?'pv':''} ${can?'':'no'} ${rw?'rw'+(rw===5?'D':'P'):''}" data-act="shop" data-c="${cat}" data-id="${id}">${cat==='paint'?`<span class="sw" style="background:${it[2]}"></span>`:''}${esc(nm)}${own?'':rw?` <span class="pr lk">🔒 ${rewardCount(rw)}/${STORY.length}</span>`:` <span class="pr"><span class="coin"></span>${price}</span>`}</button>`}).join('');
+      return `<button class="chip ${eq?'eq':''} ${pv?'pv':''} ${can?'':'no'} ${rw?'rw'+(rw===5?'D':rw===4?'P':'G'):''}" data-act="shop" data-c="${cat}" data-id="${id}">${cat==='paint'?`<span class="sw" style="background:${it[2]}"></span>`:''}${esc(nm)}${own?'':rw?` <span class="pr lk">🔒 ${rewardCount(rw)}/${STORY.length}</span>`:` <span class="pr"><span class="coin"></span>${price}</span>`}</button>`}).join('');
     const tabs=['paint','liv','wing','decal','lights','rim','dust'];if(!tabs.includes(G.tab))G.tab='paint';
     const pid=PV&&PV.cat==='paint'?PV.id:S.eq.paint,pit=SHOP.paint.find(x=>x[0]===pid),cit=L[si];
     const owned=!!S.owned[cur]||cit[2]===0;
@@ -1824,7 +1837,7 @@ UI.addEventListener('input',e=>{const t=e.target;
 });
 UI.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jcode'){const b=UI.querySelector('[data-act="mp-join"]');b&&b.click()}});
 
-{const ul=checkRewards();if(ul.length)setTimeout(()=>{for(const t of ul)toast(`${TIER[t]} set unlocked! ${TIER[t]} paint, wheels and smoke are waiting in the Garage.`)},1500)}
+{const ul=checkRewards();if(ul.length)setTimeout(()=>{for(const t of ul)showUnlock(t)},1500)}
 if(S.wingRefund){const n=S.wingRefund;delete S.wingRefund;save();setTimeout(()=>toast('Spoilers are now just Stock or None. '+n+' coins refunded.'),1800)}
 loadModel(S.eq.body);
 buildShowroom();
