@@ -206,6 +206,12 @@ input.inp{user-select:text;-webkit-user-select:text}
 .chip .sw{width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
 .chip .pr{font-family:var(--display);font-size:14px;display:inline-flex;align-items:center;gap:4px;color:var(--orange-d)}
 .chip.no{opacity:.5}
+.chip.rwP{background:linear-gradient(120deg,#f4fdfe,#c7e9ed 45%,#f8ffff 55%,#b9e1e6);border-color:#46b9c2;background-size:220% 100%;animation:rwsh 3.2s linear infinite}
+.chip.rwD{background:linear-gradient(120deg,#f7f2ff,#cdb8ff 45%,#fff 55%,#bfa6ff);border-color:#9b6cf2;background-size:220% 100%;animation:rwsh 2.6s linear infinite;box-shadow:0 0 10px rgba(155,108,242,.35)}
+.chip.rwP.no,.chip.rwD.no{opacity:.85}
+.chip.rwP.eq,.chip.rwD.eq{box-shadow:inset 0 0 0 2px var(--orange),0 0 10px rgba(242,107,29,.35)}
+.chip .pr.lk{font-size:11px;color:var(--ink);opacity:.75}
+@keyframes rwsh{0%{background-position:0 0}100%{background-position:-220% 0}}
 .chip.pv{border-color:#2f6fd0;box-shadow:inset 0 0 0 1px #2f6fd0;opacity:1}
 .pvbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:30;pointer-events:auto;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-width:calc(100vw - 32px);flex-wrap:wrap}
 .pvbar .pvt{display:flex;flex-direction:column;line-height:1.15;min-width:0;margin-right:4px}.pvbar .pvt .muted{font-size:12px}
