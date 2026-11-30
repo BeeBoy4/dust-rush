@@ -98,7 +98,9 @@ function myStyle(){return {paintId:S.eq.paint,body:S.eq.body,rim:S.eq.rim,paint:
 const TIER=['Finished','Bronze','Silver','Gold','Platinum','Diamond'];
 /* Reward sets: paint, wheels and smoke for Platinum (or better) on every story stage, and for Diamond on every stage. */
 const REWARD={pP:4,rP:4,dP:4,pD:5,rD:5,dD:5};
-function rewardCount(t){let n=0;for(let i=0;i<STORY.length;i++){const s=S.story['s'+i];if(s&&s.best!=null){const m=FIXED_MEDALS['s'+i];const tt=m?tierOf(s.best,m):(s.tier||0);if(tt>=t)n++}}return n}
+function stageTier(i){const s=S.story['s'+i];if(!s||s.best==null)return -1;const m=FIXED_MEDALS['s'+i];return Math.max(s.tier||0,m?tierOf(s.best,m):0)}
+function rewardMissing(t){const out=[];for(let i=0;i<STORY.length;i++)if(stageTier(i)<t)out.push('SS'+(i+1));return out}
+function rewardCount(t){return STORY.length-rewardMissing(t).length}
 function checkRewards(){const got=[];for(const t of [4,5]){if(rewardCount(t)>=STORY.length){const ids=Object.keys(REWARD).filter(k=>REWARD[k]===t&&!S.owned[k]);if(ids.length){for(const k of ids)S.owned[k]=1;got.push(t)}}}if(got.length)save();return got}
 const TIERC=['#6b7378','#c07b3f','#aeb5ba','#e3ad25','#46b9c2','#9b6cf2'];
 const STORY_REWARD=[10,30,65,125,215,330];
@@ -1695,7 +1697,7 @@ const SCREENS={
     const pid=PV&&PV.cat==='paint'?PV.id:S.eq.paint,pit=SHOP.paint.find(x=>x[0]===pid),cit=L[si];
     const owned=!!S.owned[cur]||cit[2]===0;
     const pv=(()=>{if(!PV)return '';const it=SHOP[PV.cat].find(x=>x[0]===PV.id);if(!it)return '';const price=PV.cat==='paint'?it[3]:it[2];const ok=S.coins>=price;const rw=REWARD[PV.id];
-      if(rw)return `<div class="pvbar"><div class="pvt"><span class="muted">${TIER[rw]} reward</span><b>${esc(it[1])}</b><span class="muted">Get ${TIER[rw]} on all ${STORY.length} stages · ${rewardCount(rw)}/${STORY.length} done</span></div><button class="btn sm" data-act="pv-cancel">Close</button></div>`;
+      if(rw)return `<div class="pvbar"><div class="pvt"><span class="muted">${TIER[rw]} reward</span><b>${esc(it[1])}</b><span class="muted">Get ${TIER[rw]} on all ${STORY.length} stages · ${rewardCount(rw)}/${STORY.length} done${(()=>{const m=rewardMissing(rw);return m.length?' · missing: '+m.slice(0,8).join(', ')+(m.length>8?' …':''):''})()}</span></div><button class="btn sm" data-act="pv-cancel">Close</button></div>`;
       return `<div class="pvbar"><div class="pvt"><span class="muted">Previewing ${esc(CAT_NAMES[PV.cat]||'')}</span><b>${esc(it[1])}</b></div><button class="btn sm" data-act="pv-cancel">Cancel</button><button class="btn sm pri" data-act="pv-buy" ${ok?'':'disabled'}>${ok?'Purchase':'Need '+(price-S.coins)+' more'} <span class="pr"><span class="coin"></span>${price}</span></button></div>`})();
     return `<div class="scr gar ${G.enter?'enter':''} ${PV?'haspv':''}">
       <header class="gtop"><button class="btn sm" data-act="go" data-to="menu">‹ Menu</button><span class="sp"></span>${coinsHTML()}</header>
@@ -1822,7 +1824,7 @@ UI.addEventListener('input',e=>{const t=e.target;
 });
 UI.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jcode'){const b=UI.querySelector('[data-act="mp-join"]');b&&b.click()}});
 
-checkRewards();
+{const ul=checkRewards();if(ul.length)setTimeout(()=>{for(const t of ul)toast(`${TIER[t]} set unlocked! ${TIER[t]} paint, wheels and smoke are waiting in the Garage.`)},1500)}
 if(S.wingRefund){const n=S.wingRefund;delete S.wingRefund;save();setTimeout(()=>toast('Spoilers are now just Stock or None. '+n+' coins refunded.'),1800)}
 loadModel(S.eq.body);
 buildShowroom();
