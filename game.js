@@ -207,11 +207,14 @@ function mpRandomDef(seed,len,op){op=op||{};const r=rng(seed);const all=['spring
   const d=genTrack(seed,{n:len||(30+Math.floor(r()*12)),turn:.45+r()*.25,step:220,w:94,biome,name:'Hidden Stage',cross:op.br==1});if(op.lp==1&&d.pts.length>6){const lp=addLoops(d.pts,d.w,r);if(lp)d.pts=lp}d.id='mp-'+seed+(op.br==1?'b':'')+(op.lp==1?'l':'');return d}
 /* Several loops on one stage: how many depends on the length; each gets its own stretch of the road. */
 function addLoops(pts,w,r){const n=pts.length<30?1:pts.length<45?(r()<.5?1:2):(r()<.4?2:3);const cuts=[];for(let k=0;k<n;k++)cuts.push([.12+k*.8/n+.03,.12+(k+1)*.8/n-.03]);
-  let out=pts,got=0;for(let k=n-1;k>=0;k--){const lp=addLoopPts(out,w,r,cuts[k][0],cuts[k][1]);if(lp){out=lp;got++}}return got?out:null}
+  let out=pts,got=0;for(let k=n-1;k>=0;k--){const q=r(),kind=q<.34?'w':q<.67?'t':'n';const lp=addLoopPts(out,w,r,cuts[k][0],cuts[k][1],kind)||(kind!=='n'?addLoopPts(out,w,r,cuts[k][0],cuts[k][1],'n'):null);if(lp){out=lp;got++}}return got?out:null}
 function loopPts(P,h,sg,Rr,laps){const fx=Math.cos(h),fy=Math.sin(h),nx=-fy*sg,ny=fx*sg,T0=[P[0]+fx*Rr*1.2,P[1]+fy*Rr*1.2],cx=T0[0]+nx*Rr,cy=T0[1]+ny*Rr,a0=Math.atan2(-ny,-nx),out=[[P[0]+fx*Rr*.6,P[1]+fy*Rr*.6],T0];
   for(let k=1;k<=laps*8;k++){const ae=a0+sg*k*Math.PI/4;out.push([cx+Math.cos(ae)*Rr,cy+Math.sin(ae)*Rr])}
   out.push([T0[0]+fx*Rr*.6,T0[1]+fy*Rr*.6]);const X=[T0[0]+fx*Rr*1.2,T0[1]+fy*Rr*1.2];out.push(X);return {out,X,cx,cy}}
-function addLoopPts(pts,w,r,lo,hi){lo=lo==null?.3:lo;hi=hi==null?.7:hi;const W2=w*WF,Rr=Math.max(300,W2*1.6);
+/* Three loop sizes: Normal, Wide (long sweeping arc) and Tight (a small circle you drift round). */
+const LOOP_KINDS={n:'Normal',w:'Wide',t:'Tight'};
+function loopR(kind,W2){return kind==='w'?Math.max(460,W2*2.4):kind==='t'?Math.max(190,W2*.95):Math.max(300,W2*1.6)}
+function addLoopPts(pts,w,r,lo,hi,kind){lo=lo==null?.3:lo;hi=hi==null?.7:hi;const W2=w*WF,Rr=loopR(kind||'n',W2);
   for(let t=0;t<16;t++){const m=Math.floor(pts.length*(lo+r()*(hi-lo)));if(m<3||m>pts.length-3)continue;const P=pts[m],Pp=pts[m-1],h=Math.atan2(P[1]-Pp[1],P[0]-Pp[0]);
     for(const sg of (r()<.5?[1,-1]:[-1,1])){const lp=loopPts(P,h,sg,Rr,2),X=lp.X,dX=X[0]-P[0],dY=X[1]-P[1],rest=[];for(let k=m+1;k<pts.length;k++)rest.push([pts[k][0]+dX,pts[k][1]+dY]);
       const out=pts.slice(0,m+1).concat(lp.out,rest).map(q=>[Math.round(q[0]),Math.round(q[1])]);const sm=resample(catmull(out)),N=sm.xs.length,gap=Math.ceil(W2*3/SP);let bad=false;
@@ -744,6 +747,10 @@ function buildWorld(T){computeFill(T);
   {const ry2=Float32Array.from(T.ry,(v,i)=>v+.6+i/T.N*.3),F=9;
    const inDeck=i=>{for(const [s0,e0] of T.bspan)if(i>=s0+F&&i<e0-F)return true;return false};
    const rd=ribbon(T,T.w/2,ry2,new THREE.MeshLambertMaterial({map:tex,vertexColors:true,depthTest:false}),260,i=>!inDeck(i));rd.renderOrder=-1;root.add(rd);
+   // where two roads overlap (loop junctions, level crossings) the grass fringe of one road must not paint over the other: lay the plain middle of the road on top there
+   {const ovl=[];for(const L of T.loops||[])ovl.push([L.a-60,L.b+60]);for(const x of T.xings||[])ovl.push([x.i-30,x.i+30],[x.p-30,x.p+30]);
+    if(ovl.length){const inO=i=>!inDeck(i)&&ovl.some(([a,b])=>i>=a&&i<=b);const ct=ribbon(T,T.w/2*.62,Float32Array.from(ry2,v=>v+.03),new THREE.MeshLambertMaterial({map:tex,vertexColors:true,depthTest:false}),260,inO);
+     const uv=ct.geometry.attributes.uv;for(let q=0;q<uv.count;q++)uv.setX(q,uv.getX(q)<.5?.2:.8);uv.needsUpdate=true;ct.renderOrder=-.95;root.add(ct)}}
    {const F=computeFill(T);if(F.Q.length){const A={pos:[],uv:[]},Bk={pos:[],uv:[]};for(const q of F.Q){const P=q.p,yy=k=>ry2[Math.min(T.N-1,k)]-.05;const hi=T.ry[q.i]>1.5;const ys=hi?[yy(q.i),yy(q.i),yy(q.i),yy(q.i)].map(v=>v+.08):[yy(q.i),yy(q.i+1),yy(q.ib),yy(q.ia)];const v=k=>T.cum[Math.min(T.N-1,k)]/260;const vs=[v(q.i),v(q.i+1),v(q.i+1),v(q.i)];const D=hi?Bk:A;
        for(const t of [0,1,2,0,2,3]){D.pos.push(P[t][0],ys[t],P[t][1]);D.uv.push(.5,vs[t])}}
      const mkF=(D,mat,ro)=>{if(!D.pos.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(D.pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(D.uv,2));g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.renderOrder=ro;root.add(m)};
@@ -995,7 +1002,13 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(k)K[k]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false});
 const TOUCHY=('ontouchstart' in window)||matchMedia('(pointer: coarse)').matches;
-if(TOUCHY)document.body.classList.add('touchy');
+if(TOUCHY){document.body.classList.add('touchy');
+  // phones: landscape only, no pinch or double-tap zoom
+  const rot=document.createElement('div');rot.id='rot';rot.innerHTML='<div class="ph"></div><b>Turn your phone</b><span>Dust Rush is played in landscape.</span>';document.body.appendChild(rot);
+  try{const vm=document.querySelector('meta[name=viewport]');if(vm&&!/user-scalable/.test(vm.content))vm.content+=',maximum-scale=1,user-scalable=no'}catch(e){}
+  const stop=e=>{if(e.touches&&e.touches.length>1)e.preventDefault()};document.addEventListener('touchmove',stop,{passive:false});document.addEventListener('touchstart',stop,{passive:false});
+  for(const ev of ['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+  const lockL=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)lockL()})}
 
 /* ---------------- audio ---------------- */
 let AC=null,eng=null;
@@ -1692,7 +1705,7 @@ const SCREENS={
       <div class="ed-sp"></div>
       <div class="ed-bar">
         <div class="seg">${[['add','Point'],['pan','Pan'],['del','Delete']].map(([k,n])=>`<button class="${E.tool===k?'on':''}" data-act="ed-tool" data-t="${k}">${n}</button>`).join('')}</div>
-        <div class="grp"><button class="btn sm" data-act="ed-undo">Undo</button><button class="btn sm" data-act="ed-loop" data-s="-1" title="Add a left-hand loop driven twice, entered and left on a straight">+ Loop ↺</button><button class="btn sm" data-act="ed-loop" data-s="1" title="Add a right-hand loop driven twice, entered and left on a straight">+ Loop ↻</button><button class="btn sm" data-act="ed-zoom" data-z="1.25" aria-label="Zoom in">+</button><button class="btn sm" data-act="ed-zoom" data-z="0.8" aria-label="Zoom out">−</button><button class="btn sm" data-act="ed-fit">Fit</button></div>
+        <div class="grp"><button class="btn sm" data-act="ed-undo">Undo</button><button class="btn sm" data-act="ed-loop" data-s="-1" title="Add a left-hand loop driven twice, entered and left on a straight">+ Loop ↺</button><button class="btn sm" data-act="ed-loop" data-s="1" title="Add a right-hand loop driven twice, entered and left on a straight">+ Loop ↻</button><button class="btn sm" data-act="ed-lsize" title="Size of the next loop: Normal, Wide (long sweeping arc) or Tight (drift round it)">Loop: ${LOOP_KINDS[E.lsize||'n']}</button><button class="btn sm" data-act="ed-zoom" data-z="1.25" aria-label="Zoom in">+</button><button class="btn sm" data-act="ed-zoom" data-z="0.8" aria-label="Zoom out">−</button><button class="btn sm" data-act="ed-fit">Fit</button></div>
         <label>Width<input type="range" id="ed-w" min="64" max="130" value="${E.w}"></label>
         <label>Scenery<select id="ed-b">${Object.entries(BIOMES).map(([k,b])=>`<option value="${k}" ${E.biome===k?'selected':''}>${b.name}</option>`).join('')}</select></label>
         <div class="grp"><button class="btn sm warn" data-act="ed-clear">${E.confirmClear?'Sure?':'Clear'}</button><button class="btn sm" data-act="ed-save">Save</button><button class="btn sm pri" data-act="ed-test">Test drive</button></div>
@@ -1779,8 +1792,9 @@ UI.addEventListener('click',e=>{
     case 'ed-back':E.view3d=false;show('tracks');break;
     case 'ed-3d':if(!E.view3d){if(!edValid())break;if(window.__loader){__loader.show()}setTimeout(()=>{try{edBuild3D();E.view3d=true}finally{window.__loader&&__loader.hide(500);renderScreen()}},60)}else{E.view3d=false;if(E.W3){disposeTree(E.W3.scene);E.W3=null}renderScreen()}break;
     case 'ed-tool':E.tool=b.dataset.t;renderScreen();break;
+    case 'ed-lsize':{const ks=Object.keys(LOOP_KINDS);E.lsize=ks[(ks.indexOf(E.lsize||'n')+1)%ks.length];b.textContent='Loop: '+LOOP_KINDS[E.lsize];break}
     case 'ed-loop':{if(E.pts.length<2){toast('Draw at least 2 points first.');break}const sg=+b.dataset.s||1;edPush();const n=E.pts.length,pa=E.pts[n-2],pb=E.pts[n-1];const h=Math.atan2(pb[1]-pa[1],pb[0]-pa[0]);
-      const Rr=Math.max(300,E.w*WF*1.6),lp=loopPts(pb,h,sg,Rr,2);for(const q of lp.out)E.pts.push([Math.round(q[0]),Math.round(q[1])]);E.dirty=true;toast((sg<0?'Left':'Right')+' loop added: 2 laps. Keep the road before it straight; after the exit anything goes.');break}
+      const Rr=loopR(E.lsize||'n',E.w*WF),lp=loopPts(pb,h,sg,Rr,2);for(const q of lp.out)E.pts.push([Math.round(q[0]),Math.round(q[1])]);E.dirty=true;toast(LOOP_KINDS[E.lsize||'n']+' '+(sg<0?'left':'right')+' loop added: 2 laps. Keep the road before it straight; after the exit anything goes.');break}
     case 'ed-undo':if(E.undo.length){E.pts=JSON.parse(E.undo.pop());E.dirty=true}break;
     case 'ed-zoom':E.cam.z=clamp(E.cam.z*+b.dataset.z,.08,1.6);break;
     case 'ed-fit':edFit();break;
